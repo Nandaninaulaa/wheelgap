@@ -2,7 +2,7 @@
 
 wheelgap's pull-request gate works with both Dependabot and Renovate. The gate runs in GitHub Actions on the dependency bot's pull request; it does not need a separate command or a Renovate post-upgrade hook.
 
-The gate compares the pull request's lockfile with the base branch. It fails only when the update adds a package with a wheel gap or makes an existing package worse on a target you support. For example, if a bump replaces a release that has a Windows ARM wheel with one that does not, the check fails and the report identifies the package, the bumped version, and the affected target, and says how to get the wheel back: the nearest newer release that has it, or the last older one that did ([how it says it](ci.md#pr-gate)). Whenever the check runs, the job summary contains the report. With `comment: true`, wheelgap also posts or updates one pull-request comment when something got worse.
+The gate compares the pull request's lockfile with the base branch. It fails only when the update adds a package with a wheel gap or makes an existing package worse on a target you support. For example, if a bump replaces a release that has a Windows ARM wheel with one that does not, the check fails and the report identifies the package, the bumped version, and the affected target. Whenever the check runs, the job summary contains the report. With `comment: true`, the pull-request comment also says how to get the wheel back: the nearest newer release that has it, or the last older one that did. In v0.14.0 that hint is only in the comment, so a summary-only gate, or one whose comment can't be posted, shows the gap without it; after 0.14.0 the `fix` input puts it in the job summary too ([how it says it](ci.md#pr-gate)). With `comment: true`, wheelgap also posts or updates one pull-request comment when something got worse.
 
 ## Dependabot
 
@@ -21,7 +21,7 @@ updates:
       interval: weekly
 ```
 
-Use `package-ecosystem: pip` instead when Dependabot should update pip requirements or a PEP 621 `pyproject.toml` rather than a `uv.lock`. Then start the workflow's `args` with the file Dependabot updates (`requirements.txt`, say) instead of `uv.lock`: the gate compares a lockfile or a pinned requirements file on both sides, and a requirements file that includes others with `-r` or `-c` can't be compared yet ([CI](ci.md#compare-to)). See GitHub's [supported ecosystems](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories) for the files each manager reads.
+Use `package-ecosystem: pip` instead when Dependabot should update a pinned `requirements.txt`, `poetry.lock`, `pdm.lock` or `Pipfile.lock` rather than a `uv.lock`. Then start the workflow's `args` with that file instead of `uv.lock`: the gate compares a lockfile or a pinned requirements file on both sides, so a project with only version ranges in `pyproject.toml` and no lockfile can't be gated this way, and a requirements file that includes others with `-r` or `-c` can't be compared yet ([CI](ci.md#compare-to)). See GitHub's [supported ecosystems](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories) for the files each manager reads.
 
 Add the gate workflow from [CI](ci.md#compare-to) to `.github/workflows/wheelgap.yml`. For example:
 
@@ -46,7 +46,7 @@ jobs:
           comment: true
 ```
 
-Dependabot pull-request workflows receive a read-only `GITHUB_TOKEN` by default. Requesting `pull-requests: write` in the workflow permissions allows the job to request the permission needed for the comment, subject to the repository or organization policy. If GitHub still supplies a read-only token, the comment cannot be created: wheelgap emits a notice or warning and the complete report remains in the Actions job summary. Do not move this workflow to `pull_request_target` or `workflow_run` to work around the restriction; wheelgap deliberately refuses comments on those events because the pull request's files must be treated as untrusted.
+Dependabot pull-request workflows receive a read-only `GITHUB_TOKEN` by default. Requesting `pull-requests: write` in the workflow permissions allows the job to request the permission needed for the comment, subject to the repository or organization policy. If GitHub still supplies a read-only token, the comment cannot be created: wheelgap emits a warning and the complete report remains in the Actions job summary. Do not move this workflow to `pull_request_target` or `workflow_run` to work around the restriction; wheelgap deliberately refuses comments on those events because the pull request's files must be treated as untrusted.
 
 If comments are not needed, omit `pull-requests: write` and set `comment: false` (or leave its default). The job summary still reports the result.
 
