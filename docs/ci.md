@@ -37,14 +37,14 @@ nothing to [`--ignore`](cli.md#ignore): only the new or worse ones are listed on
 checks passes with no comment. For a summary-only gate, drop `comment: true` and `pull-requests: write`.
 [Below](#compare-to) has the details.
 
-For ready-to-copy Dependabot and Renovate configurations, including their token and comment behavior, see [Using the CI gate with dependency bots](bots.md).
-
 - `on: pull_request`: `compare-to: base` compares the pull request with its base branch, so it needs that event.
 - `fetch-depth: 0` gives git the base branch's lockfile. With 0.14.0, a private repository needs it with
   `persist-credentials: false`, which keeps the token out of the checkout: 0.14.0 can't fetch the base commit later
   without credentials ([below](#compare-to)).
 - `args` starts with the lockfile, then only `-p`, `-t` and the other target options ([below](#compare-to)). Pass
   `-p` explicitly: otherwise the runner's own Python is checked.
+
+For ready-to-copy Dependabot and Renovate configurations, including their token and comment behavior, see [Using the CI gate with dependency bots](bots.md).
 
 To check the whole lockfile instead, leave out `compare-to` and `comment` (and add `push` to `on:` to check your main
 branch too):

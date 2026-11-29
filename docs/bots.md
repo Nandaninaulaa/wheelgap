@@ -2,7 +2,7 @@
 
 wheelgap's pull-request gate works with both Dependabot and Renovate. The gate runs in GitHub Actions on the dependency bot's pull request; it does not need a separate command or a Renovate post-upgrade hook.
 
-The gate compares the pull request's lockfile with the base branch. It fails only when the update adds a package with a wheel gap or makes an existing package worse on a target you support. For example, if a bump replaces a release that has a Windows ARM wheel with one that does not, the check fails and the report identifies the package, the bumped version, and the affected target. The job summary always contains the report. With `comment: true`, wheelgap also posts or updates one pull-request comment when something got worse.
+The gate compares the pull request's lockfile with the base branch. It fails only when the update adds a package with a wheel gap or makes an existing package worse on a target you support. For example, if a bump replaces a release that has a Windows ARM wheel with one that does not, the check fails and the report identifies the package, the bumped version, and the affected target, and says how to get the wheel back: the nearest newer release that has it, or the last older one that did ([how it says it](ci.md#pr-gate)). Whenever the check runs, the job summary contains the report. With `comment: true`, wheelgap also posts or updates one pull-request comment when something got worse.
 
 ## Dependabot
 
@@ -21,7 +21,7 @@ updates:
       interval: weekly
 ```
 
-Use `package-ecosystem: pip` instead when Dependabot should update pip requirements or a PEP 621 `pyproject.toml` rather than a `uv.lock`. See GitHub's [supported ecosystems](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories) for the files each manager reads.
+Use `package-ecosystem: pip` instead when Dependabot should update pip requirements or a PEP 621 `pyproject.toml` rather than a `uv.lock`. Then start the workflow's `args` with the file Dependabot updates (`requirements.txt`, say) instead of `uv.lock`: the gate compares a lockfile or a pinned requirements file on both sides, and a requirements file that includes others with `-r` or `-c` can't be compared yet ([CI](ci.md#compare-to)). See GitHub's [supported ecosystems](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories) for the files each manager reads.
 
 Add the gate workflow from [CI](ci.md#compare-to) to `.github/workflows/wheelgap.yml`. For example:
 
@@ -63,6 +63,6 @@ Renovate detects `uv.lock` through its `pep621` manager and updates the project 
 
 Add the same `wheelgap.yml` workflow shown above. Renovate normally opens pull requests from branches in the same repository, so the workflow can use the repository's configured `GITHUB_TOKEN` permissions. Keep `pull-requests: write` when you want `comment: true`; otherwise the job summary is sufficient.
 
-No `postUpgradeTasks` configuration is needed. Renovate updates `pyproject.toml` and `uv.lock`; GitHub Actions runs wheelgap as a normal `pull_request` check after the PR is opened and on subsequent pushes.
+No `postUpgradeTasks` configuration is needed. Renovate updates `pyproject.toml` and `uv.lock`; GitHub Actions runs wheelgap as a normal `pull_request` check after the PR is opened and on subsequent pushes. That holds for the Mend Renovate app and for self-hosted Renovate with a GitHub App or personal access token; pull requests and pushes made with a workflow's default `GITHUB_TOKEN` don't start other workflows, so a self-hosted Renovate that uses it never triggers the gate.
 
 See the upstream guides for [uv with Renovate](https://docs.astral.sh/uv/guides/integration/dependency-bots/) and [Renovate's configuration](https://docs.renovatebot.com/configuration-options/).
