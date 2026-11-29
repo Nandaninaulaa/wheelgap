@@ -1,0 +1,68 @@
+# Dependency bots
+
+wheelgap's pull-request gate works with both Dependabot and Renovate. The gate runs in GitHub Actions on the dependency bot's pull request; it does not need a separate command or a Renovate post-upgrade hook.
+
+The gate compares the pull request's lockfile with the base branch. It fails only when the update adds a package with a wheel gap or makes an existing package worse on a target you support. For example, if a bump replaces a release that has a Windows ARM wheel with one that does not, the check fails and the report identifies the package, the bumped version, and the affected target. The job summary always contains the report. With `comment: true`, wheelgap also posts or updates one pull-request comment when something got worse.
+
+## Dependabot
+
+For a project using `uv.lock`, add a `uv` entry to `.github/dependabot.yml`. Keep any existing entries, such as the GitHub Actions updater:
+
+```yaml
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+```
+
+Use `package-ecosystem: pip` instead when Dependabot should update pip requirements or a PEP 621 `pyproject.toml` rather than a `uv.lock`. See GitHub's [supported ecosystems](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories) for the files each manager reads.
+
+Add the gate workflow from [CI](ci.md#compare-to) to `.github/workflows/wheelgap.yml`. For example:
+
+```yaml
+name: wheelgap
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  wheels:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: wheelgap/wheelgap@v0.14.0
+        with:
+          args: uv.lock -p 3.13 -t linux-x86_64,linux-aarch64,win-arm64
+          compare-to: base
+          comment: true
+```
+
+Dependabot pull-request workflows receive a read-only `GITHUB_TOKEN` by default. Requesting `pull-requests: write` in the workflow permissions allows the job to request the permission needed for the comment, subject to the repository or organization policy. If GitHub still supplies a read-only token, the comment cannot be created: wheelgap emits a notice or warning and the complete report remains in the Actions job summary. Do not move this workflow to `pull_request_target` or `workflow_run` to work around the restriction; wheelgap deliberately refuses comments on those events because the pull request's files must be treated as untrusted.
+
+If comments are not needed, omit `pull-requests: write` and set `comment: false` (or leave its default). The job summary still reports the result.
+
+## Renovate
+
+Renovate detects `uv.lock` through its `pep621` manager and updates the project manifest and lockfile. A minimal `renovate.json` is enough:
+
+```json
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"]
+}
+```
+
+Add the same `wheelgap.yml` workflow shown above. Renovate normally opens pull requests from branches in the same repository, so the workflow can use the repository's configured `GITHUB_TOKEN` permissions. Keep `pull-requests: write` when you want `comment: true`; otherwise the job summary is sufficient.
+
+No `postUpgradeTasks` configuration is needed. Renovate updates `pyproject.toml` and `uv.lock`; GitHub Actions runs wheelgap as a normal `pull_request` check after the PR is opened and on subsequent pushes.
+
+See the upstream guides for [uv with Renovate](https://docs.astral.sh/uv/guides/integration/dependency-bots/) and [Renovate's configuration](https://docs.renovatebot.com/configuration-options/).
