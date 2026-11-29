@@ -21,7 +21,7 @@ updates:
       interval: weekly
 ```
 
-Use `package-ecosystem: pip` instead when Dependabot should update a pinned `requirements.txt`, `poetry.lock`, `pdm.lock` or `Pipfile.lock` rather than a `uv.lock`. Then start the workflow's `args` with that file instead of `uv.lock`: the gate compares a lockfile or a pinned requirements file on both sides, so a project with only version ranges in `pyproject.toml` and no lockfile can't be gated this way, and a requirements file that includes others with `-r` or `-c` can't be compared yet ([CI](ci.md#compare-to)). See GitHub's [supported ecosystems](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories) for the files each manager reads.
+Use `package-ecosystem: pip` instead when Dependabot should update a pinned `requirements.txt`, a `poetry.lock` or a `Pipfile.lock` rather than a `uv.lock`. Then start the workflow's `args` with that file instead of `uv.lock`: the gate compares a lockfile or a pinned requirements file on both sides, so a project with only version ranges in `pyproject.toml` and no lockfile can't be gated this way, and a requirements file that includes others with `-r` or `-c` can't be compared yet ([CI](ci.md#compare-to)). See GitHub's [supported ecosystems](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories) for the files each manager reads.
 
 Add the gate workflow from [CI](ci.md#compare-to) to `.github/workflows/wheelgap.yml`. For example:
 
